@@ -1,0 +1,63 @@
+@import "tailwindcss";
+
+/* Local Dex Font */
+@font-face {
+  font-family: 'Dex';
+  src: url('/fonts/Manrope/Manrope.ttf') format('truetype');
+  font-weight: 100 900;
+  font-style: normal;
+  font-display: swap;
+}
+
+:root {
+  --background: #0a0a0a;
+  --foreground: #ededed;
+  
+  /* Figma colors */
+  --figma-bg-primary: rgba(4, 7, 20, 0.95);
+  --figma-bg-secondary: rgba(4, 7, 20, 0.12);
+  --figma-border: rgba(194, 242, 255, 0.12);
+  --figma-text-primary: #FFFFFF;
+  --figma-text-secondary: rgba(255, 255, 255, 0.7);
+  --figma-accent: #00D4AA;
+}
+
+:root {
+  --background: #0a0a0a;
+  --foreground: #ededed;
+  
+  /* Figma colors */
+  --figma-bg-primary: rgba(4, 7, 20, 0.95);
+  --figma-bg-secondary: rgba(4, 7, 20, 0.12);
+  --figma-border: rgba(194, 242, 255, 0.12);
+  --figma-text-primary: #FFFFFF;
+  --figma-text-secondary: rgba(255, 255, 255, 0.7);
+  --figma-accent: #00D4AA;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --background: #0a0a0a;
+    --foreground: #ededed;
+  }
+}
+
+* {
+  box-sizing: border-box;
+  padding: 0;
+  margin: 0;
+}
+
+html,
+body {
+  max-width: 100vw;
+  overflow-x: hidden;
+  font-family: 'Dex', -apple-system, BlinkMacSystemFont, sans-serif;
+}
+
+body {
+  background: var(--background);
+  color: var(--foreground);
+  font-family: 'Dex', -apple-system, BlinkMacSystemFont, sans-serif;
+  min-height: 100vh;
+}

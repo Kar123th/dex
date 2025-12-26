@@ -1,0 +1,500 @@
+openapi: 3.0.3
+info:
+  title: DexTracker API
+  version: 1.0.0
+  description: |
+    DexTracker provides real-time and historical DEX trading data for Sui, Solana, and other blockchain networks.
+    
+    ## Authentication
+    
+    Premium endpoints require an API key. Include your API key in the `x-api-key` header:
+    
+    ```
+    x-api-key: your_api_key_here
+    ```
+    
+    ## Rate Limits
+    
+    - **Public APIs**: 100 requests per minute
+    - **Premium APIs**: 1000 requests per minute
+    
+    ## Supported Networks
+    
+    - Sui Network
+    - Solana Network
+    
+  contact:
+    name: DexTracker Support
+    email: support@dextracker.io
+  license:
+    name: MIT
+    url: https://opensource.org/licenses/MIT
+
+servers:
+  - url: https://api.dextracker.io/v1
+    description: Production server
+  - url: http://localhost:3000/api
+    description: Development server
+
+tags:
+  - name: Public
+    description: Free public endpoints
+  - name: Premium
+    description: Premium endpoints requiring authentication
+  - name: Pairs
+    description: Trading pair information
+  - name: Prices
+    description: Price data and snapshots
+  - name: Transactions
+    description: Transaction data
+  - name: WebSocket
+    description: Real-time data streaming
+
+components:
+  securitySchemes:
+    ApiKeyAuth:
+      type: apiKey
+      in: header
+      name: x-api-key
+      description: API key for premium endpoints
+
+  schemas:
+    Pair:
+      type: object
+      properties:
+        poolId:
+          type: string
+          description: Unique pool identifier
+          example: "0x123abc..."
+        baseToken:
+          type: object
+          properties:
+            address:
+              type: string
+            symbol:
+              type: string
+            name:
+              type: string
+        quoteToken:
+          type: object
+          properties:
+            address:
+              type: string
+            symbol:
+              type: string
+            name:
+              type: string
+        dexId:
+          type: string
+          description: DEX identifier
+          example: "Bluefin"
+        chainId:
+          type: string
+          description: Blockchain identifier
+          example: "sui"
+        priceUsd:
+          type: number
+          format: double
+          description: Current price in USD
+        volume24h:
+          type: number
+          format: double
+          description: 24-hour trading volume
+        liquidity:
+          type: number
+          format: double
+          description: Total liquidity
+        priceChange24h:
+          type: number
+          format: double
+          description: 24-hour price change percentage
+        timestamp:
+          type: string
+          format: date-time
+
+    PriceSnapshot:
+      type: object
+      properties:
+        poolId:
+          type: string
+          description: Pool identifier
+        price:
+          type: number
+          format: double
+          description: Price at snapshot time
+        priceChange5m:
+          type: number
+          format: double
+          description: 5-minute price change percentage
+        priceChange1h:
+          type: number
+          format: double
+          description: 1-hour price change percentage
+        priceChange6h:
+          type: number
+          format: double
+          description: 6-hour price change percentage
+        priceChange24h:
+          type: number
+          format: double
+          description: 24-hour price change percentage
+        timestamp:
+          type: string
+          format: date-time
+        dexId:
+          type: string
+
+    TransactionSnapshot:
+      type: object
+      properties:
+        poolId:
+          type: string
+        totalSwaps:
+          type: integer
+          description: Total number of swaps
+        timestamp:
+          type: string
+          format: date-time
+        dexId:
+          type: string
+
+    Candle:
+      type: object
+      properties:
+        time:
+          type: integer
+          description: Unix timestamp in seconds
+        open:
+          type: number
+          format: double
+        high:
+          type: number
+          format: double
+        low:
+          type: number
+          format: double
+        close:
+          type: number
+          format: double
+        volume:
+          type: number
+          format: double
+
+    Error:
+      type: object
+      properties:
+        error:
+          type: string
+          description: Error message
+        message:
+          type: string
+          description: Detailed error description
+
+paths:
+  /pairs:
+    get:
+      tags:
+        - Public
+        - Pairs
+      summary: Get all trading pairs
+      description: |
+        Retrieve all trading pairs with their latest data.
+        
+        This is a **public endpoint** - no authentication required.
+      operationId: getPairs
+      parameters:
+        - name: chain
+          in: query
+          description: Filter by blockchain (sui, solana)
+          schema:
+            type: string
+            enum: [sui, solana]
+        - name: page
+          in: query
+          description: Page number for pagination
+          schema:
+            type: integer
+            default: 1
+            minimum: 1
+        - name: limit
+          in: query
+          description: Number of results per page
+          schema:
+            type: integer
+            default: 30
+            minimum: 1
+            maximum: 100
+        - name: sort
+          in: query
+          description: Sort by field
+          schema:
+            type: string
+            enum: [volume, liquidity, priceChange24h]
+            default: volume
+      responses:
+        '200':
+          description: Successful response
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  documents:
+                    type: array
+                    items:
+                      $ref: '#/components/schemas/Pair'
+              examples:
+                success:
+                  value:
+                    documents:
+                      - poolId: "0x123abc..."
+                        baseToken:
+                          symbol: "SUI"
+                          name: "Sui"
+                        quoteToken:
+                          symbol: "USDC"
+                          name: "USD Coin"
+                        dexId: "Bluefin"
+                        chainId: "sui"
+                        priceUsd: 1.25
+                        volume24h: 1250000
+                        liquidity: 5000000
+                        priceChange24h: 5.2
+        '500':
+          description: Server error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+
+  /pairs/hot:
+    get:
+      tags:
+        - Premium
+        - Pairs
+      summary: Get trending/hot pairs
+      description: |
+        Retrieve trending trading pairs based on volume and price action.
+        
+        **Premium endpoint** - requires API key.
+      operationId: getHotPairs
+      security:
+        - ApiKeyAuth: []
+      parameters:
+        - name: limit
+          in: query
+          description: Number of hot pairs to return
+          schema:
+            type: integer
+            default: 10
+            minimum: 1
+            maximum: 50
+      responses:
+        '200':
+          description: Successful response
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/Pair'
+        '401':
+          description: Unauthorized - Invalid or missing API key
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '429':
+          description: Rate limit exceeded
+
+  /price-snapshots:
+    get:
+      tags:
+        - Public
+        - Prices
+      summary: Get price snapshots
+      description: |
+        Retrieve price snapshots for pools. Returns latest snapshot for each pool if no parameters provided.
+        
+        This is a **public endpoint** - no authentication required.
+      operationId: getPriceSnapshots
+      parameters:
+        - name: poolId
+          in: query
+          description: Specific pool ID to query
+          schema:
+            type: string
+        - name: before
+          in: query
+          description: Get snapshot before this timestamp (Unix milliseconds)
+          schema:
+            type: string
+      responses:
+        '200':
+          description: Successful response
+          content:
+            application/json:
+              schema:
+                oneOf:
+                  - type: array
+                    items:
+                      $ref: '#/components/schemas/PriceSnapshot'
+                  - $ref: '#/components/schemas/PriceSnapshot'
+              examples:
+                all_snapshots:
+                  summary: All pool snapshots
+                  value:
+                    - poolId: "0x123abc..."
+                      price: 1.25
+                      priceChange5m: 0.5
+                      priceChange1h: 1.2
+                      priceChange6h: 3.1
+                      priceChange24h: 5.2
+                      timestamp: "2025-11-17T12:00:00Z"
+                      dexId: "Bluefin"
+                single_snapshot:
+                  summary: Single pool snapshot
+                  value:
+                    poolId: "0x123abc..."
+                    price: 1.25
+                    priceChange5m: 0.5
+                    priceChange1h: 1.2
+                    priceChange6h: 3.1
+                    priceChange24h: 5.2
+                    timestamp: "2025-11-17T12:00:00Z"
+                    dexId: "Bluefin"
+        '404':
+          description: Snapshot not found
+        '500':
+          description: Server error
+
+  /transaction-snapshots:
+    get:
+      tags:
+        - Public
+        - Transactions
+      summary: Get transaction snapshots
+      description: |
+        Retrieve transaction snapshots showing total swap counts for pools.
+        
+        This is a **public endpoint** - no authentication required.
+      operationId: getTransactionSnapshots
+      parameters:
+        - name: poolId
+          in: query
+          description: Specific pool ID to query
+          schema:
+            type: string
+      responses:
+        '200':
+          description: Successful response
+          content:
+            application/json:
+              schema:
+                oneOf:
+                  - type: array
+                    items:
+                      $ref: '#/components/schemas/TransactionSnapshot'
+                  - $ref: '#/components/schemas/TransactionSnapshot'
+        '404':
+          description: Snapshot not found
+        '500':
+          description: Server error
+
+  /candles:
+    get:
+      tags:
+        - Premium
+        - Prices
+      summary: Get OHLCV candlestick data
+      description: |
+        Retrieve OHLCV (Open, High, Low, Close, Volume) candlestick data for charting.
+        
+        **Premium endpoint** - requires API key.
+      operationId: getCandles
+      security:
+        - ApiKeyAuth: []
+      parameters:
+        - name: poolId
+          in: query
+          required: true
+          description: Pool ID to get candles for
+          schema:
+            type: string
+        - name: interval
+          in: query
+          required: true
+          description: Candle interval
+          schema:
+            type: string
+            enum: [5m, 15m, 1h, 4h, 1d]
+        - name: limit
+          in: query
+          description: Number of candles to return
+          schema:
+            type: integer
+            default: 50
+            minimum: 1
+            maximum: 500
+      responses:
+        '200':
+          description: Successful response
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/Candle'
+              example:
+                - time: 1700222400
+                  open: 1.25
+                  high: 1.28
+                  low: 1.24
+                  close: 1.27
+                  volume: 125000
+                - time: 1700222700
+                  open: 1.27
+                  high: 1.29
+                  low: 1.26
+                  close: 1.28
+                  volume: 132000
+        '401':
+          description: Unauthorized - Invalid or missing API key
+        '429':
+          description: Rate limit exceeded
+
+  /health:
+    get:
+      tags:
+        - Public
+      summary: Health check
+      description: Check API health status
+      operationId: healthCheck
+      responses:
+        '200':
+          description: API is healthy
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  status:
+                    type: string
+                    example: "ok"
+                  timestamp:
+                    type: string
+                    format: date-time
+
+x-tagGroups:
+  - name: Getting Started
+    tags:
+      - Public
+      - Premium
+  - name: Endpoints
+    tags:
+      - Pairs
+      - Prices
+      - Transactions
+  - name: Real-time
+    tags:
+      - WebSocket
